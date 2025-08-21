@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt测试框架</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Prompt测试框架</h1>
+
+        <div class="card api-key-input">
+            <p>API配置（用于调用真实大模型API）：</p>
+            <div class="form-group">
+                <label for="api_key">API密钥：</label>
+                <input type="text" id="api_key" placeholder="请输入API密钥">
+            </div>
+            <div class="form-group">
+                <label for="api_type">API类型：</label>
+                <select id="api_type">
+                    <option value="dashscope">dashscope (通义千问)</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="DeepSeek">DeepSeek</option>
+                    <option value="deepseek-r1">DeepSeek-R1</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="api_base">API基础URL：</label>
+                <select id="api_base">
+                    <option value="" data-api-type="">请先选择API类型</option>
+                    <option value="https://dashscope.aliyuncs.com/api/v1" data-api-type="dashscope">https://dashscope.aliyuncs.com/api/v1</option>
+                    <option value="https://api.openai.com/v1" data-api-type="openai">https://api.openai.com/v1</option>
+                    <option value="https://api.deepseek.com/v1" data-api-type="DeepSeek">https://api.deepseek.com/v1</option>
+                    <option value="https://api.deepseek.com/v1" data-api-type="deepseek-r1">https://api.deepseek.com/v1</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>选择Prompt模板</h2>
+            <select id="template_select">
+                <option value="">请选择模板</option>
+            </select>
+        </div>
+
+        <div class="card">
+            <h2>配置测试</h2>
+            <div class="form-group">
+                <label for="input_text">input_text:</label>
+                <input type="text" id="input_text" placeholder="请输入文本">
+            </div>
+            <div class="form-group">
+                <label for="mutation_type_select">Prompt变异类型:</label>
+                <select id="mutation_type_select">
+                    <option value="">请选择变异类型</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="card">
+            <button class="btn btn-primary" onclick="runTest()">运行测试</button>
+            <button class="btn btn-secondary" onclick="resetSelection()">重新选择</button>
+        </div>
+
+        <div class="card" id="loading" style="display: none;">
+            <h2>测试进行中...</h2>
+            <div class="loading-spinner"></div>
+        </div>
+
+        <div class="card hidden" id="result">
+            <h2>测试结果</h2>
+            <div id="result_message"></div>
+
+            <!-- 统计卡片 -->
+            <div class="stat-cards" id="stat_cards"></div>
+
+            <!-- 标签页 -->
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('tab-details')">详细结果</button>
+                <button class="tab" onclick="switchTab('tab-analysis')">分析报告</button>
+                <button class="tab" onclick="switchTab('tab-visualization')">数据可视化</button>
+            </div>
+
+            <!-- 标签页内容 -->
+            <div id="tab-details" class="tab-content">
+                <h3>详细结果</h3>
+                <pre id="result_details"></pre>
+            </div>
+
+            <div id="tab-analysis" class="tab-content hidden">
+                <h3>分析报告</h3>
+                <div id="analysis_report"></div>
+            </div>
+
+            <div id="tab-visualization" class="tab-content hidden">
+                <h3>数据可视化</h3>
+                <div id="charts"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <style>
+        :root {
+            --primary-color: #4a6cf7;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.2rem;
+        }
+
+        h2 {
+            color: var(--dark-color);
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 8px;
+            display: inline-block;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            transition: var(--transition);
+            background-color: white;
+        }
+
+        select option {
+            background-color: white;
+            color: var(--dark-color);
+        }
+
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(74, 108, 247, 0.2);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: var(--transition);
+            margin-right: 10px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #3a5ae7;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: var(--primary-color);
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-details, .analysis-report {
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        pre {
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: var(--border-radius);
+            overflow-x: auto;
+            max-height: 400px;
+        }
+
+        .error-message {
+            color: var(--danger-color);
+            font-weight: bold;
+        }
+
+        .success-message {
+            color: var(--success-color);
+            font-weight: bold;
+        }
+
+        /* 标签页样式 */
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: none;
+            background-color: transparent;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--secondary-color);
+            transition: var(--transition);
+        }
+
+        .tab:hover {
+            color: var(--primary-color);
+        }
+
+        .tab.active {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        /* 统计卡片样式 */
+        .stat-cards {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            flex: 1 1 200px;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            color: white;
+            box-shadow: var(--box-shadow);
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card-title {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .stat-card-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .stat-card-primary {
+            background-color: var(--primary-color);
+        }
+
+        .stat-card-success {
+            background-color: var(--success-color);
+        }
+
+        .stat-card-info {
+            background-color: #17a2b8;
+        }
+
+        .stat-card-secondary {
+            background-color: var(--secondary-color);
+        }
+
+        .stat-card-danger {
+            background-color: var(--danger-color);
+        }
+
+        /* 图表容器样式 */
+        .charts {
+            margin-bottom: 30px;
+        }
+
+        canvas {
+            max-width: 100%;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+
+        /* 表格样式 */
+        .strategy-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .strategy-table th, .strategy-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .strategy-table th {
+            background-color: #f2f2f2;
+            font-weight: 600;
+        }
+
+        .strategy-table tr:hover {
+            background-color: #f9f9f9;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .stat-card {
+                flex: 1 1 100%;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            h2 {
+                font-size: 1.3rem;
+            }
+
+            .btn {
+                display: block;
+                width: 100%;
+                margin-bottom: 10px;
+                margin-right: 0;
+            }
+        }
+        }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // 定义CSS变量
+        document.documentElement.style.setProperty('--primary-color', '#4a6cf7');
+        document.documentElement.style.setProperty('--secondary-color', '#6c757d');
+        document.documentElement.style.setProperty('--success-color', '#28a745');
+        document.documentElement.style.setProperty('--danger-color', '#dc3545');
+        document.documentElement.style.setProperty('--light-color', '#f8f9fa');
+        document.documentElement.style.setProperty('--dark-color', '#343a40');
+        document.documentElement.style.setProperty('--border-radius', '8px');
+        document.documentElement.style.setProperty('--box-shadow', '0 4px 6px rgba(0, 0, 0, 0.1)');
+        document.documentElement.style.setProperty('--transition', 'all 0.3s ease');
+
+        // 页面加载完成后执行
+        window.onload = function() {
+            console.log('页面加载完成，开始获取模板和变异类型...');
+            fetchTemplates();
+            fetchMutationTypes();
+        };
+
+        async function fetchTemplates() {
+            console.log('开始获取模板列表...');
+            try {
+                const response = await fetch('/api/templates');
+                console.log('模板请求响应状态:', response.status);
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP错误! 状态: ${response.status}, 消息: ${errorText}`);
+                }
+                const templates = await response.json();
+                const templateSelect = document.getElementById('template_select');
+                // 清空现有选项（保留第一个“请选择模板”选项）
+                while (templateSelect.options.length > 1) {
+                    templateSelect.remove(1);
+                }
+                console.log('获取到的模板数量:', templates.length);
+                templates.forEach(template => {
+                    const option = document.createElement('option');
+                    option.value = template.id;
+                    option.textContent = template.name;
+                    templateSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('获取模板失败:', error);
+                alert('获取模板失败: ' + error.message);
+            }
+        }
+
+        async function fetchMutationTypes() {
+            console.log('开始获取变异类型列表...');
+            try {
+                const response = await fetch('/api/mutation_types');
+                console.log('变异类型请求响应状态:', response.status);
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP错误! 状态: ${response.status}, 消息: ${errorText}`);
+                }
+                const mutationTypes = await response.json();
+                const mutationTypeSelect = document.getElementById('mutation_type_select');
+                // 清空现有选项（保留第一个“请选择变异类型”选项）
+                while (mutationTypeSelect.options.length > 1) {
+                    mutationTypeSelect.remove(1);
+                }
+                mutationTypes.forEach(mutationType => {
+                    const option = document.createElement('option');
+                    option.value = mutationType.id;
+                    option.textContent = mutationType.name;
+                    mutationTypeSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('获取变异类型失败:', error);
+                alert('获取变异类型失败: ' + error.message);
+            }
+        }
+
+        async function runTest() {
+            // 获取表单值
+            const templateId = document.getElementById('template_select').value;
+            const inputText = document.getElementById('input_text').value;
+            const mutationTypeId = document.getElementById('mutation_type_select').value;
+            const apiKey = document.getElementById('api_key').value;
+            const apiBase = document.getElementById('api_base').value;
+            const apiType = document.getElementById('api_type').value;
+
+            // 表单验证
+            if (!templateId) {
+                alert('请选择Prompt模板');
+                return;
+            }
+            if (!inputText.trim()) {
+                alert('请输入文本内容');
+                return;
+            }
+            if (!mutationTypeId) {
+                alert('请选择Prompt变异类型');
+                return;
+            }
+            if (!apiKey.trim()) {
+                alert('请输入API密钥');
+                return;
+            }
+
+            // 显示加载状态
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').classList.add('hidden');
+
+            try {
+                // 记录发送的请求参数，便于调试
+                console.log('发送测试请求参数:', {
+                    template_id: templateId,
+                    input_text: inputText,
+                    mutation_type_id: mutationTypeId,
+                    api_key: '***', // 隐藏API密钥
+                    api_base: document.getElementById('api_base')?.value,
+                    api_type: document.getElementById('api_type')?.value
+                });
+
+                const response = await fetch('/run_test', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        template_id: templateId,
+                        input_text: inputText,
+                        mutation_type_id: mutationTypeId,
+                        api_key: apiKey,
+                        api_base: document.getElementById('api_base')?.value || '',
+                        api_type: document.getElementById('api_type')?.value || ''
+                    })
+                });
+
+                // 检查响应状态
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP错误! 状态: ${response.status}, 消息: ${errorText}`);
+                }
+
+                const result = await response.json();
+
+                // 更新结果消息
+                const resultMessage = document.getElementById('result_message');
+                if (result.status === 'success') {
+                    resultMessage.textContent = '测试成功完成！';
+                    resultMessage.className = 'success-message';
+
+                    // 更新统计卡片
+                    updateStatCards(result.analysis);
+
+                    // 更新图表
+                    updateCharts(result.analysis);
+                } else {
+                    resultMessage.textContent = `测试失败: ${result.message}`;
+                    resultMessage.className = 'error-message';
+                }
+
+                // 更新详细结果
+                document.getElementById('result_details').textContent = JSON.stringify(result.details, null, 2);
+
+                // 更新分析报告
+                updateAnalysisReport(result.analysis);
+            } catch (error) {
+                console.error('测试失败:', error);
+                const resultMessage = document.getElementById('result_message');
+                resultMessage.textContent = `测试失败: ${error.message}`;
+                resultMessage.className = 'error-message';
+            } finally {
+                // 隐藏加载状态
+                document.getElementById('loading').style.display = 'none';
+                // 显示结果
+                document.getElementById('result').classList.remove('hidden');
+            }
+        }
+
+        function updateStatCards(analysis) {
+            if (!analysis) return;
+
+            const statCardsContainer = document.getElementById('stat_cards');
+            statCardsContainer.innerHTML = '';
+
+            // 总测试数卡片
+            const totalTestsCard = createStatCard('总测试数', analysis.total_tests, 'info');
+            statCardsContainer.appendChild(totalTestsCard);
+
+            // 成功率卡片
+            const successRateCard = createStatCard('成功率', `${(analysis.success_rate * 100).toFixed(2)}%`, 'success');
+            statCardsContainer.appendChild(successRateCard);
+
+            // 平均响应长度卡片
+            const avgLengthCard = createStatCard('平均响应长度', `${analysis.average_response_length.toFixed(2)} 字符`, 'primary');
+            statCardsContainer.appendChild(avgLengthCard);
+
+            // 平均响应时间卡片
+            if (analysis.average_response_time) {
+                const avgTimeCard = createStatCard('平均响应时间', `${analysis.average_response_time.toFixed(2)} ms`, 'secondary');
+                statCardsContainer.appendChild(avgTimeCard);
+            }
+
+            // 错误率卡片
+            if (analysis.error_analysis && analysis.error_analysis.error_count > 0) {
+                const errorRateCard = createStatCard('错误率', `${(analysis.error_analysis.error_rate * 100).toFixed(2)}%`, 'danger');
+                statCardsContainer.appendChild(errorRateCard);
+            }
+        }
+
+        function createStatCard(title, value, type) {
+            const card = document.createElement('div');
+            card.className = `stat-card stat-card-${type}`;
+            card.innerHTML = `
+                <div class="stat-card-title">${title}</div>
+                <div class="stat-card-value">${value}</div>
+            `;
+            return card;
+        }
+
+        function updateCharts(analysis) {
+            if (!analysis) return;
+
+            // 清除旧图表
+            const chartsContainer = document.getElementById('charts');
+            chartsContainer.innerHTML = '';
+
+            // 创建成功率图表
+            if (analysis.mutation_strategy_comparison) {
+                const successRateCanvas = document.createElement('canvas');
+                successRateCanvas.id = 'successRateChart';
+                chartsContainer.appendChild(successRateCanvas);
+
+                const strategies = Object.keys(analysis.mutation_strategy_comparison);
+                // 过滤掉无效的策略名称
+                const validStrategies = strategies.filter(strategy => strategy && strategy !== 'unknown');
+                
+                if (validStrategies.length === 0) {
+                    // 如果没有有效策略，显示提示信息
+                    const noDataMessage = document.createElement('p');
+                    noDataMessage.textContent = '没有可用的变异策略数据';
+                    noDataMessage.className = 'no-data-message';
+                    chartsContainer.appendChild(noDataMessage);
+                } else {
+                    const successRates = validStrategies.map(strategy => {
+                        const data = analysis.mutation_strategy_comparison[strategy];
+                        // 确保success_rate存在且是数字
+                        return data && typeof data.success_rate === 'number' ? data.success_rate * 100 : 0;
+                    });
+
+                    new Chart(successRateCanvas, {
+                        type: 'bar',
+                        data: {
+                            labels: validStrategies,
+                            datasets: [{
+                                label: '成功率 (%)',
+                                data: successRates,
+                                backgroundColor: 'rgba(74, 108, 247, 0.7)',
+                                borderColor: 'rgba(74, 108, 247, 1)',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 100
+                                }
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: '不同变异策略成功率对比'
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+            // 创建响应时间图表
+            if (analysis.response_time_distribution) {
+                const responseTimeCanvas = document.createElement('canvas');
+                responseTimeCanvas.id = 'responseTimeChart';
+                chartsContainer.appendChild(responseTimeCanvas);
+
+                const labels = analysis.response_time_distribution.bins;
+                const frequencies = analysis.response_time_distribution.frequencies;
+
+                new Chart(responseTimeCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: '频率',
+                            data: frequencies,
+                            backgroundColor: 'rgba(40, 167, 69, 0.7)',
+                            borderColor: 'rgba(40, 167, 69, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: '响应时间分布'
+                            }
+                        }
+                    }
+                });
+            }
+
+            // 创建错误趋势图表
+            if (analysis.error_trends) {
+                const errorTrendCanvas = document.createElement('canvas');
+                errorTrendCanvas.id = 'errorTrendChart';
+                chartsContainer.appendChild(errorTrendCanvas);
+
+                const labels = Object.keys(analysis.error_trends);
+                const errorCounts = labels.map(label => analysis.error_trends[label]);
+
+                new Chart(errorTrendCanvas, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: '错误数量',
+                            data: errorCounts,
+                            fill: false,
+                            backgroundColor: 'rgba(220, 53, 69, 0.7)',
+                            borderColor: 'rgba(220, 53, 69, 1)',
+                            tension: 0.1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: '错误趋势'
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateAnalysisReport(analysis) {
+            if (!analysis) {
+                document.getElementById('analysis_report').innerHTML = '<p>没有可用的分析数据</p>';
+                return;
+            }
+
+            const analysisReport = document.getElementById('analysis_report');
+            analysisReport.innerHTML = '';
+
+            // 添加总测试数
+            const totalTests = document.createElement('p');
+            totalTests.textContent = `总测试数: ${analysis.total_tests}`;
+            analysisReport.appendChild(totalTests);
+
+            // 添加成功率
+            const successRate = document.createElement('p');
+            successRate.textContent = `成功率: ${(analysis.success_rate * 100).toFixed(2)}%`;
+            analysisReport.appendChild(successRate);
+
+            // 添加平均响应长度
+            const avgLength = document.createElement('p');
+            avgLength.textContent = `平均响应长度: ${analysis.average_response_length.toFixed(2)} 字符`;
+            analysisReport.appendChild(avgLength);
+
+            // 添加平均响应时间
+            if (analysis.average_response_time) {
+                const avgTime = document.createElement('p');
+                avgTime.textContent = `平均响应时间: ${analysis.average_response_time.toFixed(2)} ms`;
+                analysisReport.appendChild(avgTime);
+            }
+
+            // 如果有错误分析，添加错误信息
+            if (analysis.error_analysis && analysis.error_analysis.error_count > 0) {
+                const errorHeading = document.createElement('h4');
+                errorHeading.textContent = '错误分析:';
+                analysisReport.appendChild(errorHeading);
+
+                const errorCount = document.createElement('p');
+                errorCount.textContent = `错误数量: ${analysis.error_analysis.error_count}`;
+                analysisReport.appendChild(errorCount);
+
+                const errorRate = document.createElement('p');
+                errorRate.textContent = `错误率: ${(analysis.error_analysis.error_rate * 100).toFixed(2)}%`;
+                analysisReport.appendChild(errorRate);
+
+                // 添加错误类型分布
+                if (analysis.error_analysis.error_types) {
+                    const errorTypesHeading = document.createElement('h5');
+                    errorTypesHeading.textContent = '错误类型分布:';
+                    analysisReport.appendChild(errorTypesHeading);
+
+                    const errorTypesList = document.createElement('ul');
+                    for (const [type, count] of Object.entries(analysis.error_analysis.error_types)) {
+                        const listItem = document.createElement('li');
+                        listItem.textContent = `${type}: ${count} (${(count / analysis.error_analysis.error_count * 100).toFixed(2)}%)`;
+                        errorTypesList.appendChild(listItem);
+                    }
+                    analysisReport.appendChild(errorTypesList);
+                }
+            }
+
+            // 添加变异策略对比
+            if (analysis.mutation_strategy_comparison) {
+                const strategyHeading = document.createElement('h4');
+                strategyHeading.textContent = '变异策略对比:';
+                analysisReport.appendChild(strategyHeading);
+
+                const strategyTable = document.createElement('table');
+                strategyTable.className = 'strategy-table';
+                strategyTable.innerHTML = `
+                    <thead>
+                        <tr>
+                            <th>策略</th>
+                            <th>成功率 (%)</th>
+                            <th>平均响应长度</th>
+                            <th>平均响应时间 (ms)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                `;
+
+                const tbody = strategyTable.querySelector('tbody');
+                for (const [strategy, data] of Object.entries(analysis.mutation_strategy_comparison)) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${strategy}</td>
+                        <td>${data.success_rate ? (data.success_rate * 100).toFixed(2) : 'N/A'}</td>
+                        <td>${data.average_response_length ? data.average_response_length.toFixed(2) : 'N/A'}</td>
+                        <td>${data.average_response_time ? data.average_response_time.toFixed(2) : 'N/A'}</td>
+                    `;
+                    tbody.appendChild(row);
+                }
+                analysisReport.appendChild(strategyTable);
+            }
+        }
+
+        function resetSelection() {
+            document.getElementById('template_select').selectedIndex = 0;
+            document.getElementById('input_text').value = '';
+            document.getElementById('mutation_type_select').selectedIndex = 0;
+            document.getElementById('api_key').value = '';
+            document.getElementById('api_base').value = '';
+            document.getElementById('api_type').value = '';
+            document.getElementById('result').classList.add('hidden');
+            document.getElementById('result_message').textContent = '';
+            document.getElementById('result_details').textContent = '';
+            document.getElementById('analysis_report').innerHTML = '';
+            document.getElementById('stat_cards').innerHTML = '';
+            document.getElementById('charts').innerHTML = '';
+        }
+
+        // 切换标签页
+        function switchTab(tabName) {
+            // 隐藏所有内容
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+
+            // 移除所有活跃标签
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // 显示选中内容和标签
+            document.getElementById(tabName).classList.remove('hidden');
+            event.currentTarget.classList.add('active');
+        }
+
+        // API类型和API基础URL联动
+        document.getElementById('api_type').addEventListener('change', function() {
+            const selectedApiType = this.value;
+            const apiBaseSelect = document.getElementById('api_base');
+            const options = apiBaseSelect.options;
+            let hasValidOption = false;
+
+            // 显示所有与选定API类型匹配的选项
+            for (let i = 0; i < options.length; i++) {
+                const option = options[i];
+                if (option.dataset.apiType === '' || option.dataset.apiType === selectedApiType) {
+                    option.style.display = 'block';
+                    if (option.dataset.apiType === selectedApiType) {
+                        hasValidOption = true;
+                        // 自动选择第一个匹配的选项
+                        if (apiBaseSelect.value === '' || apiBaseSelect.options[apiBaseSelect.selectedIndex].dataset.apiType !== selectedApiType) {
+                            apiBaseSelect.value = option.value;
+                        }
+                    }
+                } else {
+                    option.style.display = 'none';
+                }
+            }
+
+            // 如果没有选择任何有效选项，则重置为默认状态
+            if (!hasValidOption) {
+                apiBaseSelect.value = '';
+            }
+        });
+
+        window.onload = () => {
+            fetchTemplates();
+            fetchMutationTypes();
+            // 触发一次API类型变化事件，以正确初始化API URL选项
+            document.getElementById('api_type').dispatchEvent(new Event('change'));
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>Prompt 测试框架</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>欢迎使用 Prompt 测试框架</h1>
+    <p>请选择一个模板开始测试：</p>
+    <ul>
+        {% for template in templates %}
+            <li>{{ template.name }}</li>
+        {% endfor %}
+    </ul>
+</body>
+</html>

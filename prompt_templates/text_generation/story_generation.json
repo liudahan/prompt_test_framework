@@ -1,0 +1,11 @@
+{
+  "template_name": "故事生成",
+  "task_type": "text_generation",
+  "prompt": "请根据以下提示创作一个短故事：\n\n主题：{theme}\n人物：{character}\n场景：{setting}\n\n要求：故事应包含开头、发展、高潮和结尾。",
+  "variables": [
+    "theme",
+    "character",
+    "setting"
+  ],
+  "expected_output": "创作的短故事"
+}

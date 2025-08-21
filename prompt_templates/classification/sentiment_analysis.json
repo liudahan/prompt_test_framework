@@ -1,0 +1,27 @@
+{
+  "template_name": "情感分析",
+  "task_type": "classification",
+  "description": "分析文本的情感倾向，支持多种情感分类",
+  "prompt": "请分析以下文本的情感倾向：\n\n{input_text}\n\n语言：{language}\n情感类别：{emotion_categories}\n\n请从指定的情感类别中选择最符合的结果，并给出置信度评分（0-100）。",
+  "variables": [
+    "input_text",
+    "language",
+    "emotion_categories"
+  ],
+  "expected_output": "情感分类结果和置信度评分",
+  "default_values": {
+    "language": "中文",
+    "emotion_categories": "积极、消极、中性"
+  },
+  "validation_rules": {
+    "input_text": {
+      "required": true,
+      "min_length": 10,
+      "max_length": 1000
+    },
+    "language": {
+      "required": false,
+      "allowed_values": ["中文", "英文", "日文"]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "template_name": "问答示例",
+  "task_type": "qa",
+  "prompt": "请回答以下问题：\n\n{question}\n\n请提供详细且准确的答案。",
+  "variables": [
+    "question"
+  ],
+  "expected_output": "问题的答案"
+}

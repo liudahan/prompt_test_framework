@@ -1,0 +1,33 @@
+{
+  "template_name": "高级问答助手",
+  "task_type": "question_answering",
+  "description": "基于知识库的智能问答系统，支持多轮对话和上下文理解",
+  "prompt": "你是一个专业的问答助手。请基于以下信息回答问题：\n\n背景知识：{context}\n\n用户问题：{question}\n\n对话历史：{conversation_history}\n\n要求：\n1. 回答要准确、简洁\n2. 如果不确定，请说明\n3. 如果问题超出知识范围，请建议其他解决方案\n4. 回答语言：{language}\n\n请提供详细的回答：",
+  "variables": [
+    "context",
+    "question",
+    "conversation_history",
+    "language"
+  ],
+  "expected_output": "准确、详细的问答回答",
+  "default_values": {
+    "context": "请提供相关的背景知识或文档内容",
+    "conversation_history": "无",
+    "language": "中文"
+  },
+  "validation_rules": {
+    "context": {
+      "required": true,
+      "min_length": 50
+    },
+    "question": {
+      "required": true,
+      "min_length": 5,
+      "max_length": 500
+    },
+    "language": {
+      "required": false,
+      "allowed_values": ["中文", "英文", "日文", "韩文"]
+    }
+  }
+}

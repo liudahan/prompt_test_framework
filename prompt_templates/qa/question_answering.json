@@ -1,0 +1,10 @@
+{
+  "template_name": "问答任务",
+  "task_type": "qa",
+  "prompt": "请根据以下上下文回答问题：\n\n上下文：{context}\n\n问题：{question}\n\n请提供简洁准确的答案。",
+  "variables": [
+    "context",
+    "question"
+  ],
+  "expected_output": "问题的答案"
+}

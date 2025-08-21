@@ -1,0 +1,13 @@
+{
+    "id": "1",
+    "template_name": "默认模板",
+    "description": "这是一个基础的Prompt模板",
+    "prompt": "请分析以下文本: {{input_text}}\n并生成一个简洁的总结。",
+    "variables": [
+        {
+            "name": "input_text",
+            "description": "需要分析的文本",
+            "required": true
+        }
+    ]
+}

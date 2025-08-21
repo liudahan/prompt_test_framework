@@ -1,0 +1,9 @@
+{
+  "template_name": "文本生成示例",
+  "task_type": "text_generation",
+  "prompt": "请根据以下主题生成一段文本：\n\n主题：{topic}\n\n要求：内容相关、逻辑清晰、语言流畅",
+  "variables": [
+    "topic"
+  ],
+  "expected_output": "生成的文本内容"
+}

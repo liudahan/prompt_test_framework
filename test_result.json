@@ -1,0 +1,17 @@
+{
+  "prompt_template": {
+    "name": "示例模板",
+    "task_type": "classification",
+    "prompt": "请对以下文本进行情感分类: {input_text}",
+    "variables": [
+      "input_text"
+    ],
+    "expected_output": "返回文本的情感极性（正面/负面/中性）"
+  },
+  "variables": {
+    "input_text": "今天天气真好！"
+  },
+  "prompt": "请对以下文本进行情感分类: 今天天气真好！",
+  "response": "API调用失败: Invalid API-key provided.",
+  "status": "error"
+}
